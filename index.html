@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat App</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #000; /* หรือสีพื้นหลังที่มึงใช้ */
+}
+*{box-sizing:border-box;font-family:sans-serif}
+body{
+  margin:0;
+  background:#fff;
+  width:100vw;
+  height:100vh;
+}
+.app{
+  width:100vw;
+  height:100vh;
+  border:none;
+  border-radius:0;
+  margin:0;
+  padding:0;
+
+  display:flex;
+  flex-direction:column;
+}
+.page{
+  flex:1;
+  display:none;
+  flex-direction:column;
+
+  overflow-y:auto;
+  -webkit-overflow-scrolling: touch; /* ❤️ สำคัญมาก */
+}
+
+/* LOGIN */
+.login{padding:24px;justify-content:center}
+.login h2{text-align:center}
+.login input{
+  margin-bottom:10px;padding:10px;
+  border-radius:20px;border:1px solid #ccc
+}
+.login button{
+  padding:10px;border-radius:20px;
+  border:none;background:#1877f2;color:#fff
+}
+.switch{text-align:center;margin-top:10px;color:#1877f2;cursor:pointer}
+
+/* HEADER */
+.header{
+  padding:14px;text-align:center;
+  border-bottom:1px solid #ddd;font-weight:bold;
+  position:relative;
+}
+.back-btn{
+  position:absolute;
+  left:-120px;
+  top:50%;
+  transform:translateY(-50%);
+
+  background:none !important;
+  border:none !important;
+  padding:0 !important;
+
+  font-size:22px;
+  color:#1877f2 !important;   /* 🔥 ตัวนี้ */
+
+  cursor:pointer;
+  outline:none !important;
+  box-shadow:none !important;
+
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* HOME */
+.chat-list{flex:1;overflow-y:auto}
+.chat-item{
+  display:flex;align-items:center;
+  padding:8px 10px;border-bottom:1px solid #eee;
+  cursor:pointer;
+}
+.avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:#1877f2;color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  margin-right:10px;font-size:14px;
+}
+.info .name{font-weight:600;font-size:14px}
+.info .last{font-size:12px;color:#777}
+.search-box{padding:8px}
+.search-box input{
+  width:100%;padding:8px 12px;
+  border-radius:20px;border:1px solid #ccc
+}
+.logout{padding:10px;color:red;font-size:12px;cursor:pointer}
+
+/* CHAT */
+#chatPage{
+  overflow:hidden; /* หน้าแชตไม่เลื่อนทั้งหน้า */
+}
+
+.chat{
+  flex:1;
+  overflow-y:auto;
+  -webkit-overflow-scrolling: touch;
+  padding:10px;
+  padding-bottom:90px;
+}
+.msg{
+  max-width:70%;padding:8px 12px;
+  margin-bottom:8px;border-radius:16px;font-size:14px
+}
+.me{background:#1877f2;color:#fff;margin-left:auto}
+.other{background:#eee}
+.input-box{
+  display:flex;padding:8px;border-top:1px solid #ddd
+}
+.input-box input{
+  background:#fff;
+  border:none;
+  padding:10px 14px;
+  border-radius:20px;
+  flex:1;
+}
+.input-box button{
+  margin-left:6px;padding:8px 14px;
+  border:none;border-radius:20px;
+  background:#1877f2;color:#fff
+}
+
+/* PROFILE */
+.profile{padding:20px;align-items:center}
+.profile-box{
+  display:flex;flex-direction:column;
+  align-items:center;gap:12px
+}
+.profile-avatar{
+  width:80px;height:80px;border-radius:50%;
+  background:#1877f2;color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px
+}
+.profile input{
+  width:80%;padding:10px;
+  border-radius:20px;border:1px solid #ccc
+}
+.profile button{
+  padding:10px 20px;border:none;
+  border-radius:20px;background:#1877f2;color:#fff
+}
+.dot{
+  width:10px;
+  height:10px;
+  background:red;
+  border-radius:50%;
+  margin-left:auto;
+  display:none;
+}
+.dot.show{ display:block }
+.search-row{
+  display:flex;
+  gap:8px;
+  padding:10px;
+}
+
+.search-row input{
+  flex:1;
+  padding:10px 14px;
+  border-radius:20px;
+  border:1px solid #ccc;
+}
+
+.add-btn{
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  border:none;
+  background:#1877f2;
+  color:#fff;
+  font-size:22px;
+}
+
+.search-user{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px;
+}
+
+.search-user button{
+  margin-left:auto;
+  border:none;
+  background:#1877f2;
+  color:#fff;
+  padding:6px 12px;
+  border-radius:14px;
+}
+
+/* ปุ่มโปรไฟล์ลอย */
+.my-profile-btn{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+}
+.my-profile-btn .avatar{
+  width:56px;
+  height:56px;
+  font-size:20px;
+}
+.header{
+  height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-bottom:1px solid #ddd;
+  font-weight:bold;
+  position:relative;
+}
+.back-btn:focus,
+.back-btn:focus-visible,
+.back-btn:active{
+  background:none !important;
+  outline:none !important;
+}
+.input-box{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:8px;
+  border-top:1px solid #ddd;
+}
+
+.left-tools{
+  display:flex;
+  gap:6px;
+  transition:all .2s ease;
+}
+
+.left-tools button{
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  border:none;
+  background:#1877f2;
+  color:#fff;
+  font-size:16px;
+}
+
+.input-box input{
+  flex:1;
+  border:none;
+  outline:none;
+  font-size:15px;
+  padding:10px 14px;
+  border-radius:18px;
+}
+.input-box input:focus{
+  background:#f0f2f5;
+}
+
+/* ตอนพิมพ์ → ซ่อนปุ่ม */
+.hide-tools{
+  width:0;
+  opacity:0;
+  overflow:hidden;
+}
+.input-box button:last-child{
+  background:#1877f2;
+}
+.input-box.messenger{
+  position:fixed;
+  bottom:0;
+  left:0;
+  width:100vw;
+
+  display:flex;
+  align-items:center;
+  gap:6px;
+
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:#1877f2;
+  border-top:none;
+  z-index:10;
+}
+
+.left-icons{
+  display:flex;
+  gap:4px;
+}
+
+.left-icons button{
+  width:36px;
+  height:36px;
+
+  border:none;
+  background:none;
+  color:#fff;
+
+  font-size:24px;        /* 🔥 ขนาดกำลังดี */
+  font-weight:400;       /* 🔥 เส้นบาง */
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  border-radius:50%;
+  cursor:pointer;
+}
+
+.left-icons button:active{
+  background:rgba(255,255,255,.2);
+}
+.plus{
+  color:#fff;
+}
+
+.plus{
+  font-size:26px;
+  font-weight:600;
+  line-height:1;
+}
+
+.send{
+  width:36px;height:36px;
+  border-radius:50%;
+  border:none;
+  background:#fff;
+  color:#1877f2;
+  font-size:18px;
+}
+
+/* เมนู + */
+.plus-menu{
+  position:absolute;
+  bottom:60px;
+  left:10px;
+  background:#fff;
+  border-radius:14px;
+  box-shadow:0 6px 20px rgba(0,0,0,.15);
+  padding:6px;
+  display:none;
+}
+
+.plus-menu button{
+  display:block;
+  width:100%;
+  padding:8px 12px;
+  border:none;
+  background:none;
+  text-align:left;
+  font-size:14px;
+}
+#homePage,
+#profilePage{
+  overflow-y:auto;
+  -webkit-overflow-scrolling: touch;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- LOGIN -->
+<div id="loginPage" class="page login" style="display:flex">
+  <h2 id="title">เข้าสู่ระบบ</h2>
+  <input id="username" placeholder="ชื่อผู้ใช้">
+  <input id="password" type="password" placeholder="รหัสผ่าน">
+  <button onclick="submit()">ยืนยัน</button>
+  <div class="switch" onclick="toggleMode()">ยังไม่มีบัญชี? สมัคร</div>
+</div>
+
+<!-- HOME -->
+<div id="homePage" class="page">
+  <div class="header">DD Chat</div>
+
+<div class="search-row">
+  <input id="search" placeholder="ค้นหาเพื่อน">
+  <button class="add-btn" onclick="searchUser()">+</button>
+</div>
+
+<div id="searchResult"></div>
+
+  <div id="requestList" style="padding:8px"></div>
+  <div class="chat-list" id="friendList"></div>
+
+<div class="my-profile-btn" onclick="openProfile()">
+  <div class="avatar" id="myAvatar">U</div>
+</div>
+</div>
+
+<!-- CHAT -->
+<div id="chatPage" class="page">
+  <div class="header">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <span id="chatTitle">แชต</span>
+  </div>
+  <div id="chat" class="chat"></div>
+<div class="input-box messenger">
+
+   <div class="left-icons" id="leftTools">
+  <button class="material-icons-outlined plus" onclick="togglePlus()">add</button>
+  <button class="material-icons-outlined" onclick="openCamera()">photo_camera</button>
+  <button class="material-icons-outlined" onclick="imgInput.click()">image</button>
+  <button class="material-icons-outlined" onclick="startRec()">mic</button>
+</div>
+
+  <input id="text" placeholder="ข้อความ..."
+ oninput="text.value ? hideTools() : showTools()"
+ onkeydown="if(event.key==='Enter') send()">
+  <button class="send material-icons-outlined" id="sendBtn">thumb_up</button>
+
+  <!-- เมนู + -->
+  <div class="plus-menu" id="plusMenu">
+    <button onclick="sendLocation()">📍 ตำแหน่ง</button>
+    <button onclick="fileInput.click()">📎 ไฟล์</button>
+  </div>
+
+</div>
+
+
+</div> <!-- ปิด chatPage ให้มันก่อน -->
+
+<!-- PROFILE -->
+<div id="profilePage" class="page profile">
+  <div class="header">
+    <button class="back-btn" onclick="goHome()">←</button>
+    โปรไฟล์
+  </div>
+  <div class="profile-box">
+    <div class="profile-avatar" id="profileAvatar">U</div>
+    <input id="editName" placeholder="ชื่อที่แสดง">
+    <button onclick="saveProfile()">บันทึก</button>
+    <button onclick="logout()" style="margin-top:20px;color:red">
+  ออกจากระบบ
+</button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<input type="file" id="imgInput" accept="image/*" hidden>
+<input type="file" id="fileInput" hidden>
+
+<script>
+const imgInput = document.getElementById("imgInput")
+const fileInput = document.getElementById("fileInput")
+
+let unread = {}
+let isOnChat = false
+const firebaseConfig = {
+  apiKey: "AIzaSyAP28MsTezsUvBpYQxu6m9pecSxq0IOEaQ",
+  authDomain: "dd-chat-e7048.firebaseapp.com",
+  databaseURL: "https://dd-chat-e7048-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "dd-chat-e7048",
+  storageBucket: "dd-chat-e7048.appspot.com",
+  messagingSenderId: "383007453756",
+  appId: "1:383007453756:web:a4fb9b41340a567bd90939"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const storage = firebase.storage()
+
+if("Notification" in window){
+  Notification.requestPermission()
+}
+const text = document.getElementById("text")
+const sendBtn = document.getElementById("sendBtn")
+const plusMenu = document.getElementById("plusMenu")
+
+let isLogin=true
+let currentUser=null
+let currentChat=null
+
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.style.display="none")
+  document.getElementById(id).style.display = "flex"
+  history.pushState({page:id},"")
+}
+
+function toggleMode(){
+  isLogin=!isLogin
+  title.innerText=isLogin?"เข้าสู่ระบบ":"สมัครสมาชิก"
+  document.querySelector(".switch").innerText =
+    isLogin?"ยังไม่มีบัญชี? สมัคร":"มีบัญชีแล้ว? เข้าสู่ระบบ"
+}
+
+function submit(){
+  const u=username.value.trim()
+  const p=password.value.trim()
+  if(!u||!p) return alert("กรอกให้ครบ")
+
+  if(isLogin){
+    db.ref("users/"+u).once("value",s=>{
+      if(!s.exists()||s.val().password!==p) return alert("ข้อมูลผิด")
+      currentUser=u
+      localStorage.setItem("currentUser", u)
+      showHome()
+    })
+  }else{
+    db.ref("users/"+u).once("value",s=>{
+      if(s.exists()) return alert("ชื่อซ้ำ")
+      db.ref("users/"+u).set({password:p,displayName:u})
+      alert("สมัครแล้ว")
+      toggleMode()
+    })
+  }
+}
+
+function showHome(){
+  showPage("homePage")
+  loadFriends()
+  loadRequests()
+  db.ref("users/"+currentUser+"/displayName").once("value", s=>{
+  if(s.exists() && s.val()){
+    myAvatar.innerText = s.val()[0].toUpperCase()
+  }else{
+    myAvatar.innerText = "U"
+  }
+})
+}
+
+function loadRequests(){
+  requestList.innerHTML=""
+  db.ref("requests/"+currentUser).on("value",s=>{
+    requestList.innerHTML=""
+    s.forEach(c=>{
+      const u=c.key
+      const d=document.createElement("div")
+      d.innerHTML=`<b>${u}</b> <button onclick="acceptFriend('${u}')">รับ</button>`
+      requestList.appendChild(d)
+    })
+  })
+}
+
+function acceptFriend(u){
+  db.ref("friends/"+currentUser+"/"+u).set(true)
+  db.ref("friends/"+u+"/"+currentUser).set(true)
+  db.ref("requests/"+currentUser+"/"+u).remove()
+}
+
+function loadFriends(){
+  friendList.innerHTML=""
+  db.ref("friends/"+currentUser).on("value",s=>{
+    friendList.innerHTML=""
+    s.forEach(c=>{
+      const f=c.key
+      listenNotifications(f)
+      const d=document.createElement("div")
+      d.className="chat-item"
+      d.onclick=()=>openChat(f)
+      d.innerHTML=`
+  <div class="avatar">${f[0].toUpperCase()}</div>
+  <div class="info">
+    <div class="name">${f}</div>
+  </div>
+  <span class="dot" id="dot-${f}"></span>
+`
+      friendList.appendChild(d)
+    })
+  })
+}
+
+function openChat(f){
+  isOnChat = true
+  currentChat=[currentUser,f].sort().join("_")
+  chatTitle.innerText=f
+  showPage("chatPage")
+  chat.innerHTML=""
+
+  unread[f] = 0
+  updateTitle()
+  
+  const dot = document.getElementById("dot-"+f)
+if(dot) dot.classList.remove("show")
+
+  db.ref("chats/"+currentChat).off()
+  db.ref("chats/"+currentChat).on("child_added",s=>{
+    const m=s.val()
+    const d=document.createElement("div")
+    d.className="msg "+(m.from===currentUser?"me":"other")
+    if(m.type === "image"){
+  d.innerHTML = `
+    <img src="${m.url}" style="
+      max-width:220px;
+      border-radius:14px;
+    ">
+  `
+}else{
+  d.innerText = m.text
+}
+    chat.appendChild(d)
+    chat.scrollTop=chat.scrollHeight
+  })
+}
+
+function send(){
+  if(!text.value) return
+
+  db.ref("chats/"+currentChat).push({
+    from:currentUser,
+    text:text.value,
+    time:Date.now()
+  })
+
+  text.value = ""
+  text.blur()          // 🔥 หลุด focus
+  showTools()          // 🔥 โชว์ปุ่มซ้าย
+}
+
+function openProfile(){
+  showPage("profilePage")
+  db.ref("users/"+currentUser+"/displayName").once("value",s=>{
+    editName.value=s.val()
+    profileAvatar.innerText=s.val()[0].toUpperCase()
+  })
+}
+
+function saveProfile(){
+  db.ref("users/"+currentUser+"/displayName").set(editName.value.trim())
+  showHome()
+}
+
+function goHome(){
+  isOnChat = false
+  showHome()
+}
+function updateTitle(){
+  let total = Object.values(unread).reduce((a,b)=>a+b,0)
+  document.title = total>0 ? `(${total}) มีข้อความใหม่` : "Chat App"
+}
+function logout(){
+  localStorage.removeItem("currentUser")
+  location.reload()
+}
+function listenNotifications(friend){
+  const chatId = [currentUser, friend].sort().join("_")
+  db.ref("chats/"+chatId).limitToLast(1).on("child_added",s=>{
+    const m = s.val()
+    if(m.from === currentUser) return
+
+    if(!isOnChat){
+  unread[friend] = (unread[friend] || 0) + 1
+
+  // 🔊 เสียง
+  const sound = document.getElementById("notifySound")
+  sound.currentTime = 0
+  sound.play().catch(()=>{})
+
+  // 🔴 จุดแดง
+  const dot = document.getElementById("dot-"+friend)
+  if(dot) dot.classList.add("show")
+
+  // 📱 แจ้งเตือนมือถือ
+  if(Notification.permission==="granted"){
+    new Notification("ข้อความใหม่",{
+      body: friend+" ส่งข้อความถึงคุณ"
+    })
+  }
+
+  updateTitle()
+}
+  })
+}
+const savedUser = localStorage.getItem("currentUser")
+if(savedUser){
+  currentUser = savedUser
+  showHome()
+}else{
+  showPage("loginPage")
+}
+window.onpopstate = function(e){
+  if(e.state && e.state.page){
+    showPage(e.state.page)
+  }
+}
+function searchUser(){
+  const name = search.value.trim()
+  if(!name) return
+
+  searchResult.innerHTML = ""
+
+  db.ref("users/"+name).once("value",s=>{
+    if(!s.exists()) {
+      searchResult.innerHTML = "<div style='padding:10px'>ไม่พบผู้ใช้</div>"
+      return
+    }
+
+    const d = document.createElement("div")
+    d.className = "search-user"
+    d.innerHTML = `
+      <div class="avatar">${name[0].toUpperCase()}</div>
+      <div>${name}</div>
+      <button onclick="addFriendByName('${name}')">เพิ่ม</button>
+    `
+    searchResult.appendChild(d)
+  })
+}
+
+function addFriendByName(name){
+  if(name === currentUser) return
+  db.ref("requests/"+name+"/"+currentUser).set(true)
+  alert("ส่งคำขอแล้ว")
+}
+function hideTools(){
+  document.getElementById("leftTools").classList.add("hide-tools")
+  plusMenu.style.display = "none"
+}
+
+function showTools(){
+  if(!text.value){
+    document.getElementById("leftTools").classList.remove("hide-tools")
+  }
+}
+function togglePlus(){
+  plusMenu.style.display =
+    plusMenu.style.display==="block" ? "none":"block"
+}
+
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".plus") && !e.target.closest(".plus-menu")){
+    plusMenu.style.display="none"
+  }
+})
+
+function sendLocation(){
+  alert("ส่งตำแหน่ง (เดี๋ยวต่อ Google Maps ทีหลังได้)")
+}
+
+function startRec(){
+  alert("อัดเสียง (ต้องใช้ MediaRecorder)")
+}
+
+function openCamera(){
+  imgInput.accept="image/*"
+  imgInput.capture="environment"
+  imgInput.click()
+}
+text.addEventListener("input",()=>{
+  sendBtn.innerText = text.value ? "send" : "thumb_up"
+  sendBtn.onclick = text.value ? send : sendThumb
+})
+function sendThumb(){
+  db.ref("chats/"+currentChat).push({
+    from: currentUser,
+    text: "👍",
+    time: Date.now()
+  })
+}
+
+imgInput.onchange = ()=>{
+  if(imgInput.files[0]){
+    sendImage(imgInput.files[0])
+    imgInput.value = ""
+  }
+}
+function sendImage(file){
+  if(!currentChat) return alert("ยังไม่ได้เข้าแชต")
+
+  alert("เริ่มอัปโหลด: "+file.name)
+
+  const form = new FormData()
+  form.append("file", file)
+  form.append("upload_preset", "chat_upload")
+
+  fetch("https://api.cloudinary.com/v1_1/dugbt26mq/image/upload", {
+    method: "POST",
+    body: form
+  })
+  .then(r => {
+    alert("Cloudinary ตอบกลับแล้ว")
+    return r.json()
+  })
+  .then(d => {
+    alert("Response: "+JSON.stringify(d))
+
+    if(!d.secure_url){
+      alert("❌ ไม่มี secure_url\n"+JSON.stringify(d))
+      return
+    }
+
+    db.ref("chats/"+currentChat).push({
+      from: currentUser,
+      type: "image",
+      url: d.secure_url,
+      time: Date.now()
+    })
+
+    alert("✅ ส่งรูปเข้าแชตแล้ว")
+  })
+  .catch(e=>{
+    alert("🔥 พัง: "+e)
+  })
+}
+
+</script>
+<audio id="notifySound">
+  <source src="https://actions.google.com/sounds/v1/notifications/pop.ogg">
+</audio>
+
+</body>
+  </html>
