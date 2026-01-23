@@ -1170,6 +1170,11 @@ function listenNotifications(friend){
   })
 }
 document.addEventListener("DOMContentLoaded", () => {
+
+  // 🔥 อัด history ตั้งแต่เปิดแอป
+  history.pushState({page:"root"},"")
+  history.pushState({page:"root"},"")
+
   const savedUser = localStorage.getItem("currentUser")
   if(savedUser){
     currentUser = savedUser
@@ -1187,9 +1192,6 @@ function injectHistoryOnce(){
   history.pushState({page:"app"},"")
   history.pushState({page:"app"},"")
 }
-
-document.addEventListener("touchstart", injectHistoryOnce, { once:true })
-document.addEventListener("click", injectHistoryOnce, { once:true })
 
 function searchUser(){
   const name = search.value.trim()
@@ -1526,6 +1528,10 @@ function showExitToast(){
 let lastBackTime = 0
 
 window.addEventListener("popstate", ()=>{
+  console.log("POPSTATE FIRED", currentPage)
+})
+
+window.addEventListener("popstate", ()=>{
 
   if(currentPage === "chatPage"){
     goHome()
@@ -1609,4 +1615,4 @@ window.addEventListener("popstate", ()=>{
 </div>
 
 </body>
-  </html>
+    </html>
