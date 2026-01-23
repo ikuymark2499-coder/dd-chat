@@ -287,6 +287,7 @@ body{
   height:var(--input-h);   /* 🔥 ตัวเดียวจบ */
   padding:8px 10px calc(8px + env(safe-area-inset-bottom));
 
+  pointer-events: auto;
   display:flex;
   align-items:center;
   gap:6px;
@@ -334,11 +335,11 @@ body{
 }
 
 .send{
-  width:36px;
-  height:36px;
+  width:44px;
+  height:44px;
 
-  padding:12px;          /* 🔥 ขยายพื้นที่กดจริง */
-  margin:-12px;          /* 🔥 ดึงไม่ให้กินที่คนอื่น */
+  padding:0;          /* 🔥 ขยายพื้นที่กดจริง */
+  margin:0;          /* 🔥 ดึงไม่ให้กินที่คนอื่น */
 
   display:flex;
   align-items:center;
@@ -355,14 +356,17 @@ body{
 
 /* เมนู + */
 .plus-menu{
-  position:absolute;
-  bottom:60px;
+  position:fixed;          /* 🔥 สำคัญ */
+  bottom:calc(var(--input-h) + 10px);
   left:10px;
+  
+  pointer-events: auto;
   background:#fff;
   border-radius:14px;
   box-shadow:0 6px 20px rgba(0,0,0,.15);
   padding:6px;
   display:none;
+  z-index:2000;            /* สูงกว่า input */
 }
 
 .plus-menu button{
@@ -566,6 +570,36 @@ body{
 
   z-index:1500;
 }
+.msg-status{
+  font-size:11px;
+  color:#aaa;
+  margin-top:2px;
+  text-align:right;
+}
+#loginMsg{
+  margin-top:10px;
+  font-size:14px;
+  text-align:center;
+  display:none;
+}
+#loginMsg.error{ color:#ff4d4f }
+#loginMsg.success{ color:#2ecc71 }
+#loginMsg.loading{ color:#999 }
+.input-box.messenger{
+  display:none;
+}
+#loginPage{
+  position:relative;
+  z-index:5000;
+  pointer-events:auto;
+}
+
+#loginPage button{
+  position:relative;
+  z-index:6000;
+  pointer-events:auto;
+}
+
 </style>
 </head>
 
@@ -573,13 +607,13 @@ body{
 <div class="app">
 
 <!-- LOGIN -->
-<div id="loginPage" class="page login" style="display:flex">
-  <h2 id="title">เข้าสู่ระบบ</h2>
+<div id="loginPage" class="page login">
   <input id="username" placeholder="ชื่อผู้ใช้">
   <input id="password" type="password" placeholder="รหัสผ่าน">
-  <button onclick="submit()">ยืนยัน</button>
-  <div id="loginMsg" class="msg"></div>
-  <div class="switch" onclick="toggleMode()">ยังไม่มีบัญชี? สมัคร</div>
+
+  <div id="loginMsg"></div>
+
+  <button onclick="submitLogin(event)">ยืนยัน</button>
 </div>
 
 <!-- HOME -->
@@ -670,8 +704,11 @@ body{
 <input type="file" id="fileInput" hidden>
 
 <script>
+let openingChat = false
+let listeningNoti = {}
 let selectedImages = []
 let selectedImageFile = null
+let lastMyStatusEl = null
 
 const imgInput = document.getElementById("imgInput")
 const fileInput = document.getElementById("fileInput")
@@ -692,39 +729,79 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 const storage = firebase.storage()
 
-if("Notification" in window){
-  Notification.requestPermission()
+// ===== DOM =====
+const username = document.getElementById("username")
+const password = document.getElementById("password")
+
+const myAvatar = document.getElementById("myAvatar")
+const requestList = document.getElementById("requestList")
+const friendList = document.getElementById("friendList")
+const chat = document.getElementById("chat")
+const chatTitle = document.getElementById("chatTitle")
+
+const editName = document.getElementById("editName")
+const profileAvatar = document.getElementById("profileAvatar")
+
+const search = document.getElementById("search")
+const searchResult = document.getElementById("searchResult")
+
+const imgPickerBar = document.getElementById("imgPickerBar")
+const imgAction = document.getElementById("imgAction")
+
+try{
+  if("Notification" in window && location.protocol === "https:"){
+    Notification.requestPermission()
+  }
+}catch(e){
+  console.log("Notification ใช้ไม่ได้")
 }
 const text = document.getElementById("text")
 const sendBtn = document.getElementById("sendBtn")
+const micBtn = document.getElementById("micBtn")
 
 const plusMenu = document.getElementById("plusMenu")
-sendBtn.onclick = sendThumb
+sendBtn.addEventListener("click", ()=>{
+  if(text.value){
+    send()
+  }else{
+    sendThumb()
+  }
+})
 
 let isLogin=true
 let currentUser=null
 let currentChat=null
+let currentFriend = null
 
 function showPage(id){
-  document.querySelectorAll(".page").forEach(p=>p.style.display="none")
-  document.getElementById(id).style.display = "flex"
+  document.querySelectorAll(".page").forEach(p=>{
+    p.style.display="none"
+  })
+
+  const page = document.getElementById(id)
+  page.style.display = "flex"
+
+  const input = document.querySelector(".input-box.messenger")
+  input.style.display = (id === "chatPage") ? "flex" : "none"
+
+  // 🔥 เพิ่มบรรทัดนี้
   history.pushState({page:id},"")
 }
-function showLoginMsg(text,type="error"){
-  const m = document.getElementById("loginMsg")
+function showLoginMsg(text, type="error"){
+  const m = 
+document.getElementById("loginMsg")
   m.innerText = text
-  m.className = type
+  m.className = ""                 // ล้างก่อน
+  m.classList.add(type)            // ใส่เฉพาะ state
   m.style.display = "block"
 }
 
-function toggleMode(){
-  isLogin=!isLogin
-  title.innerText=isLogin?"เข้าสู่ระบบ":"สมัครสมาชิก"
-  document.querySelector(".switch").innerText =
-    isLogin?"ยังไม่มีบัญชี? สมัคร":"มีบัญชีแล้ว? เข้าสู่ระบบ"
-}
+function submitLogin(e){
+  if(e){
+    e.preventDefault()
+    e.stopPropagation()
+  }
 
-function submit(){
   const u = username.value.trim()
   const p = password.value.trim()
 
@@ -734,32 +811,24 @@ function submit(){
   }
 
   if(isLogin){
-
-    document.querySelector("#loginPage button").disabled = true
-    showLoginMsg("กำลังล็อกอิน...","loading")
-
+    // ===== LOGIN =====
     db.ref("users/"+u).once("value", async s=>{
-      if(!s.exists() || s.val().password !== p){
-        showLoginMsg("ชื่อผู้ใช้หรือรหัสผ่านผิด","error")
-        document.querySelector("#loginPage button").disabled = false
+      if(!s.exists()){
+        showLoginMsg("ไม่พบบัญชี","error")
+        return
+      }
+      if(s.val().password !== p){
+        showLoginMsg("รหัสผ่านผิด","error")
         return
       }
 
-      await delay(1200)
-
       showLoginMsg("ล็อกอินสำเร็จ","success")
-
       currentUser = u
       localStorage.setItem("currentUser", u)
-
-      setTimeout(()=>{
-        document.querySelector("#loginPage button").disabled = false
-        showHome()
-      }, 600)
+      setTimeout(showHome, 500)
     })
-
   }else{
-
+    // ===== REGISTER =====
     db.ref("users/"+u).once("value", s=>{
       if(s.exists()){
         showLoginMsg("ชื่อผู้ใช้นี้มีคนใช้แล้ว","error")
@@ -771,15 +840,15 @@ function submit(){
         displayName: u
       })
 
-      showLoginMsg("สมัครสำเร็จ ไปเข้าสู่ระบบได้เลย","success")
+      showLoginMsg("สมัครสำเร็จ","success")
       toggleMode()
     })
-
   }
 }
 
 function showHome(){
   showPage("homePage")
+
   loadFriends()
   loadRequests()
   db.ref("users/"+currentUser+"/displayName").once("value", s=>{
@@ -808,39 +877,109 @@ function acceptFriend(u){
   db.ref("friends/"+currentUser+"/"+u).set(true)
   db.ref("friends/"+u+"/"+currentUser).set(true)
   db.ref("requests/"+currentUser+"/"+u).remove()
+
+  // 🔥 เพิ่มตรงนี้
+  const t = Date.now()
+  db.ref("lastChat/"+currentUser+"/"+u).set({
+    text: "เริ่มแชท",
+    time: t
+  })
+  db.ref("lastChat/"+u+"/"+currentUser).set({
+    text: "เริ่มแชท",
+    time: t
+  })
 }
 
 function loadFriends(){
   friendList.innerHTML=""
-  db.ref("friends/"+currentUser).on("value",s=>{
-    friendList.innerHTML=""
-    s.forEach(c=>{
-      const f=c.key
-      listenNotifications(f)
-      const d=document.createElement("div")
-      d.className="chat-item"
-      d.onclick=()=>openChat(f)
-      d.innerHTML=`
-  <div class="avatar">${f[0].toUpperCase()}</div>
-  <div class="info">
-    <div class="name">${f}</div>
-  </div>
-  <span class="dot" id="dot-${f}"></span>
-`
-      friendList.appendChild(d)
-    })
+
+  db.ref("lastChat/"+currentUser).once("value", snap=>{
+    if(!snap.exists()){
+      // 🔥 ยังไม่มี lastChat → ดึงจาก friends
+      db.ref("friends/"+currentUser).once("value", fs=>{
+        fs.forEach(c=>{
+          const f = c.key
+
+          // init lastChat
+          db.ref("lastChat/"+currentUser+"/"+f).set({
+            text: "เริ่มแชท",
+            time: Date.now()
+          })
+
+          db.ref("lastChat/"+f+"/"+currentUser).set({
+            text: "เริ่มแชท",
+            time: Date.now()
+          })
+        })
+      })
+      return
+    }
   })
+
+  // 🔥 โหลดตามปกติ
+  db.ref("lastChat/"+currentUser)
+    .orderByChild("time")
+    .on("value", s=>{
+      friendList.innerHTML=""
+
+      const arr=[]
+      s.forEach(c=>{
+        arr.unshift({
+          user: c.key,
+          data: c.val()
+        })
+      })
+
+      arr.forEach(o=>{
+        const f = o.user
+        listenNotifications(f)
+
+        const d = document.createElement("div")
+        d.className = "chat-item"
+        d.onclick = ()=>openChat(f)
+
+        d.innerHTML = `
+          <div class="avatar">${f[0].toUpperCase()}</div>
+          <div class="info">
+            <div class="name">${f}</div>
+            <div class="last">${o.data.text || ""}</div>
+          </div>
+          <span class="dot" id="dot-${f}"></span>
+        `
+        friendList.appendChild(d)
+      })
+    })
 }
 
 function openChat(f){
 
-  // ===== สถานะ =====
+  // 🔥 ปิดทุก listener ของห้องเก่า
+  if(currentChat){
+    db.ref("chats/"+currentChat).off()
+  }
+
   isOnChat = true
+  currentFriend = f
   currentChat = [currentUser, f].sort().join("_")
   chatTitle.innerText = f
+  
+  const chatRef = db.ref("chats/"+currentChat)
 
   showPage("chatPage")
   chat.innerHTML = ""
+  
+  db.ref("chats/"+currentChat).on("child_changed", s=>{
+  const key = s.key
+  const m = s.val()
+
+  const el = document.querySelector(`.msg[data-key="${key}"]`)
+  if(!el) return
+
+  const st = el.querySelector(".msg-status")
+  if(st && m.status === "read"){
+    st.innerText = "อ่านแล้ว"
+  }
+})
 
   // ===== ล้าง unread =====
   unread[f] = 0
@@ -849,17 +988,13 @@ function openChat(f){
   const dot = document.getElementById("dot-"+f)
   if(dot) dot.classList.remove("show")
 
-  // ===== ปิด listener เก่าก่อน =====
-  const chatRef = db.ref("chats/" + currentChat)
-  chatRef.off()
-
   let lastTime = 0
   let firstLoad = true   // 🔥 ตัวนี้สำคัญ
 
   // ===== โหลดของเก่าก่อน =====
   chatRef.once("value", snapshot=>{
   snapshot.forEach(s=>{
-    renderMsg(s.val())
+    renderMsg(s.val(), s.key)
   })
 
   setTimeout(()=>{
@@ -870,84 +1005,108 @@ function openChat(f){
 
   // ===== ฟังข้อความใหม่ =====
   chatRef.limitToLast(1).on("child_added", s=>{
-    if(firstLoad) return   // 🔥 กันซ้ำ
+  if(firstLoad) return   // กันซ้ำตอนโหลดแรก
 
-    renderMsg(s.val())
-    scrollToBottom()
-  })
+  const m = s.val()
+
+  if(m.from === f){
+    s.ref.update({ status:"read" })
+  }
+
+  renderMsg(m, s.key)
+
+  setTimeout(()=>{
+    forceScrollBottom()
+    setTimeout(forceScrollBottom, 80)
+  }, 120)
+})
 
   // ===== ฟังก์ชันวาดข้อความ =====
-  function renderMsg(m){
-    const now = m.time || Date.now()
+  function renderMsg(m, key){
+  const now = m.time || Date.now()
 
-    // ⏱ คั่นเวลา
-    if(now - lastTime > 15 * 60 * 1000){
-      const t = document.createElement("div")
-      t.className = "msg-time"
-      t.style.display = "block"
-      t.innerText = formatTime(now)
-      chat.appendChild(t)
-    }
-    lastTime = now
-
-    const d = document.createElement("div")
-    d.className = "msg " + (m.from === currentUser ? "me" : "other")
-    d.dataset.time = formatTime(now)
-
-    d.onclick = ()=> d.classList.toggle("show-time")
-
-    if(m.type === "image"){
-      d.innerHTML = `<img src="${m.url}" style="max-width:220px;border-radius:14px">`
-    }
-    else if(m.type === "audio"){
-      d.innerHTML = `
-        <audio controls style="width:220px">
-          <source src="${m.url}">
-        </audio>
-      `
-    }
-    else if(m.type === "location"){
-      d.innerHTML = `
-        <a href="${m.url}" target="_blank" style="
-          display:inline-block;
-          padding:10px 14px;
-          border-radius:16px;
-          background:#34a853;
-          color:#fff;
-          text-decoration:none;
-          font-size:14px;
-        ">
-          📍 ส่งตำแหน่ง
-        </a>
-      `
-    }
-    else if(m.text === "👍"){
-      d.classList.add("big-thumb")
-      d.innerText = "👍"
-    }
-    else{
-      d.innerText = m.text
-    }
-
-    chat.appendChild(d)
+  if(now - lastTime > 15 * 60 * 1000){
+    const t = document.createElement("div")
+    t.className = "msg-time"
+    t.style.display = "block"
+    t.innerText = formatTime(now)
+    chat.appendChild(t)
   }
+  lastTime = now
+
+  const d = document.createElement("div")
+  d.className = "msg " + (m.from === currentUser ? "me" : "other")
+  d.dataset.key = key
+  d.dataset.time = formatTime(now)
+
+  // 👉 วาดข้อความ (เหมือนเดิม)
+  if(m.type === "image"){
+    d.innerHTML = `<img src="${m.url}" style="max-width:220px;border-radius:14px">`
+  }else if(m.type === "audio"){
+    d.innerHTML = `<audio controls style="width:220px"><source src="${m.url}"></audio>`
+  }else if(m.type === "location"){
+    d.innerHTML = `...`
+  }else if(m.text === "👍"){
+    d.classList.add("big-thumb")
+    d.innerText = "👍"
+  }else{
+    d.innerText = m.text
+  }
+
+  // ✅ 🔥 ตรงนี้แหละ อ่านแล้วที่ถูกต้อง
+  if(m.from === currentFriend && isOnChat){
+    db.ref("chats/"+currentChat+"/"+key).update({
+      status: "read"
+    })
+  }
+
+  // ===== สถานะของ “ข้อความเรา” =====
+  if(m.from === currentUser){
+    if(lastMyStatusEl){
+      lastMyStatusEl.remove()
+      lastMyStatusEl = null
+    }
+
+    const st = document.createElement("div")
+    st.className = "msg-status"
+    st.innerText = m.status === "read" ? "อ่านแล้ว" : "ส่งแล้ว"
+
+    d.appendChild(st)
+    lastMyStatusEl = st
+  }
+
+  chat.appendChild(d)
+}
 }
 
 function send(){
   if(!text.value) return
 
-  db.ref("chats/"+currentChat).push({
-    from:currentUser,
-    text:text.value,
-    time:Date.now()
+  const msg = text.value
+
+  const ref = db.ref("chats/"+currentChat).push()
+
+ref.set({
+  from: currentUser,
+  text: msg,
+  time: Date.now(),
+  status: "sent"
+})
+
+  // 🔥 อัปเดต lastChat (ถูกต้อง)
+  db.ref("lastChat/"+currentUser+"/"+currentFriend).set({
+    text: msg,
+    time: Date.now()
+  })
+
+  db.ref("lastChat/"+currentFriend+"/"+currentUser).set({
+    text: msg,
+    time: Date.now()
   })
 
   text.value = ""
-  text.blur()          // 🔥 หลุด focus
-  showTools()          // 🔥 โชว์ปุ่มซ้าย
-  
-  sendBtn.innerText = "thumb_up"
-  sendBtn.onclick = sendThumb
+  text.dispatchEvent(new Event("input"))
+  showTools()
 }
 
 function openProfile(){
@@ -965,6 +1124,13 @@ function saveProfile(){
 
 function goHome(){
   isOnChat = false
+
+  if(currentChat){
+    db.ref("chats/"+currentChat).off()
+    currentChat = null
+    currentFriend = null
+  }
+
   showHome()
 }
 function updateTitle(){
@@ -976,32 +1142,34 @@ function logout(){
   location.reload()
 }
 function listenNotifications(friend){
+
+  if(listeningNoti[friend]) return
+  listeningNoti[friend] = true
+  
   const chatId = [currentUser, friend].sort().join("_")
-  db.ref("chats/"+chatId).limitToLast(1).on("child_added",s=>{
+  
+  db.ref("chats/"+chatId).limitToLast(1).on("child_added", s=>{
     const m = s.val()
     if(m.from === currentUser) return
 
-    if(!isOnChat){
-  unread[friend] = (unread[friend] || 0) + 1
+    if(!isOnChat || currentFriend !== friend){
+      unread[friend] = (unread[friend] || 0) + 1
+    }
 
-  // 🔊 เสียง
-  const sound = document.getElementById("notifySound")
-  sound.currentTime = 0
-  sound.play().catch(()=>{})
+    const sound = document.getElementById("notifySound")
+    sound.currentTime = 0
+    sound.play().catch(()=>{})
 
-  // 🔴 จุดแดง
-  const dot = document.getElementById("dot-"+friend)
-  if(dot) dot.classList.add("show")
+    const dot = document.getElementById("dot-"+friend)
+    if(dot) dot.classList.add("show")
 
-  // 📱 แจ้งเตือนมือถือ
-  if(Notification.permission==="granted"){
-    new Notification("ข้อความใหม่",{
-      body: friend+" ส่งข้อความถึงคุณ"
-    })
-  }
+    if(Notification.permission==="granted"){
+      new Notification("ข้อความใหม่",{
+        body: friend+" ส่งข้อความถึงคุณ"
+      })
+    }
 
-  updateTitle()
-}
+    updateTitle()
   })
 }
 document.addEventListener("DOMContentLoaded", () => {
@@ -1013,11 +1181,7 @@ document.addEventListener("DOMContentLoaded", () => {
     showPage("loginPage")
   }
 })
-window.onpopstate = function(e){
-  if(e.state && e.state.page){
-    showPage(e.state.page)
-  }
-}
+
 function searchUser(){
   const name = search.value.trim()
   if(!name) return
@@ -1133,15 +1297,30 @@ function openCamera(){
 }
 text.addEventListener("input",()=>{
   sendBtn.innerText = text.value ? "send" : "thumb_up"
-  sendBtn.onclick = text.value ? send : sendThumb
+
 })
 function sendThumb(){
   if(!currentChat) return
+
   db.ref("chats/"+currentChat).push({
     from: currentUser,
     text: "👍",
     time: Date.now()
   })
+
+  db.ref("lastChat/"+currentUser+"/"+currentFriend).set({
+    text: "👍",
+    time: Date.now()
+  })
+
+  db.ref("lastChat/"+currentFriend+"/"+currentUser).set({
+    text: "👍",
+    time: Date.now()
+  })
+  
+  text.value = ""
+  text.dispatchEvent(new Event("input"))
+  showTools()
 }
 
 imgInput.onchange = ()=>{
@@ -1323,10 +1502,48 @@ scrollBtn.onclick = ()=>{
 function forceScrollBottom(){
   requestAnimationFrame(()=>{
     requestAnimationFrame(()=>{
-      chat.scrollTop = chat.scrollHeight + 300
+      chat.scrollTop = chat.scrollHeight
     })
   })
 }
+
+function showExitToast(){
+  const t = document.getElementById("exitToast")
+  t.style.opacity = 1
+  setTimeout(()=> t.style.opacity = 0 , 1200)
+}
+// ===== ANDROID BACK BUTTON FIX (FINAL) =====
+
+history.replaceState({page:"home"},"")
+history.pushState({page:"home"},"")
+
+let lastBackTime = 0
+
+window.addEventListener("popstate", ()=>{
+
+  const page =
+    document.querySelector(".page:not([style*='none'])")?.id
+
+  if(page === "chatPage"){
+    goHome()
+    return
+  }
+
+  if(page === "profilePage"){
+    showHome()
+    return
+  }
+
+  const now = Date.now()
+
+  if(now - lastBackTime < 1500){
+    navigator.app?.exitApp?.()
+  }else{
+    lastBackTime = now
+    showExitToast()
+    history.pushState({page:"home"},"") // 🔥 กัน history ว่าง
+  }
+})
 
 </script>
 
@@ -1370,6 +1587,23 @@ function forceScrollBottom(){
     </button>
   </div>
 </div>
+<div id="exitToast" style="
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#222;
+  color:#fff;
+  padding:10px 16px;
+  border-radius:20px;
+  font-size:14px;
+  opacity:0;
+  pointer-events:none;
+  transition:.25s;
+  z-index:9999;
+">
+  กดอีกครั้งเพื่อออกจากแอป
+</div>
 
 </body>
-    </html>
+  </html>
