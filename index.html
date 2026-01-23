@@ -704,6 +704,7 @@ body{
 <input type="file" id="fileInput" hidden>
 
 <script>
+let currentPage = null
 let openingChat = false
 let listeningNoti = {}
 let selectedImages = []
@@ -778,12 +779,11 @@ function showPage(id){
     p.style.display="none"
   })
 
-  const page = document.getElementById(id)
-  page.style.display = "flex"
+  document.getElementById(id).style.display = "flex"
+  currentPage = id
 
   const input = document.querySelector(".input-box.messenger")
   input.style.display = (id === "chatPage") ? "flex" : "none"
-
 }
 function showLoginMsg(text, type="error"){
   const m = 
@@ -847,15 +847,14 @@ function submitLogin(e){
 function showHome(){
   showPage("homePage")
 
+  history.pushState({page:"home"},"") // 🔥 สำคัญมาก
+
   loadFriends()
   loadRequests()
+
   db.ref("users/"+currentUser+"/displayName").once("value", s=>{
-  if(s.exists() && s.val()){
-    myAvatar.innerText = s.val()[0].toUpperCase()
-  }else{
-    myAvatar.innerText = "U"
-  }
-})
+    myAvatar.innerText = s.exists() ? s.val()[0].toUpperCase() : "U"
+  })
 }
 
 function loadRequests(){
@@ -1528,15 +1527,12 @@ let lastBackTime = 0
 
 window.addEventListener("popstate", ()=>{
 
-  const page =
-    document.querySelector(".page:not([style*='none'])")?.id
-
-  if(page === "chatPage"){
+  if(currentPage === "chatPage"){
     goHome()
     return
   }
 
-  if(page === "profilePage"){
+  if(currentPage === "profilePage"){
     showHome()
     return
   }
@@ -1548,7 +1544,7 @@ window.addEventListener("popstate", ()=>{
   }else{
     lastBackTime = now
     showExitToast()
-    history.pushState({page:"home"},"") // 🔥 กัน history ว่าง
+    history.pushState({page:"home"},"")
   }
 })
 
@@ -1613,4 +1609,4 @@ window.addEventListener("popstate", ()=>{
 </div>
 
 </body>
-      </html>
+  </html>
