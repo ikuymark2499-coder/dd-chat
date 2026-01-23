@@ -6,6 +6,9 @@
 <title>Chat App</title>
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
 
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1877f2">
+
 <style>
 :root{
   --input-h:56px;
@@ -1528,10 +1531,6 @@ function showExitToast(){
 let lastBackTime = 0
 
 window.addEventListener("popstate", ()=>{
-  console.log("POPSTATE FIRED", currentPage)
-})
-
-window.addEventListener("popstate", ()=>{
 
   if(currentPage === "chatPage"){
     goHome()
@@ -1553,6 +1552,9 @@ window.addEventListener("popstate", ()=>{
     history.pushState({page:"home"},"")
   }
 })
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("./service-worker.js")
+}
 
 </script>
 
@@ -1615,4 +1617,4 @@ window.addEventListener("popstate", ()=>{
 </div>
 
 </body>
-    </html>
+  </html>
