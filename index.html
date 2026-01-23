@@ -1179,6 +1179,18 @@ document.addEventListener("DOMContentLoaded", () => {
     showPage("loginPage")
   }
 })
+let historyInjected = false
+
+function injectHistoryOnce(){
+  if(historyInjected) return
+  historyInjected = true
+
+  history.pushState({page:"app"},"")
+  history.pushState({page:"app"},"")
+}
+
+document.addEventListener("touchstart", injectHistoryOnce, { once:true })
+document.addEventListener("click", injectHistoryOnce, { once:true })
 
 function searchUser(){
   const name = search.value.trim()
@@ -1512,9 +1524,6 @@ function showExitToast(){
 }
 // ===== ANDROID BACK BUTTON FIX (FINAL) =====
 
-history.replaceState({page:"home"},"")
-history.pushState({page:"home"},"")
-
 let lastBackTime = 0
 
 window.addEventListener("popstate", ()=>{
@@ -1604,4 +1613,4 @@ window.addEventListener("popstate", ()=>{
 </div>
 
 </body>
-</html>
+      </html>
