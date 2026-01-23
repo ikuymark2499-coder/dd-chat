@@ -784,8 +784,6 @@ function showPage(id){
   const input = document.querySelector(".input-box.messenger")
   input.style.display = (id === "chatPage") ? "flex" : "none"
 
-  // 🔥 เพิ่มบรรทัดนี้
-  history.pushState({page:id},"")
 }
 function showLoginMsg(text, type="error"){
   const m = 
@@ -1606,4 +1604,4 @@ window.addEventListener("popstate", ()=>{
 </div>
 
 </body>
-  </html>
+</html>
